@@ -1,7 +1,6 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
-import 'package:wild_music/theme.dart';
+import 'package:wild_music/storage/theme.dart';
 
 class SplashScreen extends StatefulWidget {
     const SplashScreen({
@@ -71,7 +70,7 @@ class _SplashScreenState extends State<SplashScreen>
 
                                 Center(
                                     child: Text(
-                                        'WILL MUSIC',
+                                        'WILD MUSIC',
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
                                             color: secondColor,

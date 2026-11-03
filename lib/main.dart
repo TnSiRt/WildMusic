@@ -3,7 +3,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:wild_music/screen/home.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:wild_music/screen/splash.dart';
-import "theme.dart";
+import "package:wild_music/storage/theme.dart";
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

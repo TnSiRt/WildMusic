@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:device_audio_query/device_audio_query.dart';
 import 'package:flutter/material.dart';
-import 'package:wild_music/theme.dart';
+import 'package:wild_music/storage/theme.dart';
 
 class SongArtwork extends StatefulWidget {
     const SongArtwork({
