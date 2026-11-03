@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
 import 'package:wild_music/model/playlist.dart';
+import 'package:wild_music/storage/artwork_storage.dart';
 import 'package:wild_music/storage/playlist_storage.dart';
 import 'package:wild_music/widget/player_snippet.dart';
 import 'package:wild_music/screen/playlist.dart';
@@ -88,12 +89,17 @@ class HomeScreenState extends State<HomeScreen> {
 
         currentIndex = widget.player.currentIndex;
 
-        indexSubscription =
-            widget.player.currentIndexStream.listen((index) {
-                if (mounted) {
-                    setState(() => currentIndex = index);
-                }
+        indexSubscription = widget.player.currentIndexStream.listen((index) {
+            if (!mounted || index == null) return;
+
+            setState(() {
+                currentIndex = index;
             });
+
+            if (index >= 0 && index < activeQueue.length) {
+                unawaited(preloadArtwork(activeQueue[index]));
+            }
+        });
 
         searchController.addListener(() {
             if (!mounted) return;
@@ -116,6 +122,21 @@ class HomeScreenState extends State<HomeScreen> {
     }
 
     // ==================== STORAGE ====================
+
+    Future<void> preloadArtwork(SongModel song) async {
+        final bytes = await ArtworkCache.get(song.id);
+
+        if (!mounted || bytes == null) return;
+
+        await precacheImage(
+            ResizeImage(
+                MemoryImage(bytes),
+                width: 500,
+                height: 500,
+            ),
+            context,
+        );
+    }
 
     Future<void> loadPlaylists() async {
         try {
@@ -431,6 +452,7 @@ class HomeScreenState extends State<HomeScreen> {
                 hasStarted = true;
             });
 
+            preloadArtwork(queue[index]);
             unawaited(widget.player.play());
         } catch (error) {
             debugPrint('Ошибка воспроизведения: $error');

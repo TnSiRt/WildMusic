@@ -1,6 +1,8 @@
 import 'dart:typed_data';
+
 import 'package:device_audio_query/device_audio_query.dart';
 import 'package:flutter/material.dart';
+import 'package:wild_music/storage/artwork_storage.dart';
 import 'package:wild_music/storage/theme.dart';
 
 class SongArtwork extends StatefulWidget {
@@ -20,8 +22,6 @@ class SongArtwork extends StatefulWidget {
 }
 
 class _SongArtworkState extends State<SongArtwork> {
-    static final Map<int, Future<Uint8List?>> _cache = {};
-    final DeviceAudioQuery audioQuery = DeviceAudioQuery();
     late Future<Uint8List?> artwork;
 
     @override
@@ -33,25 +33,21 @@ class _SongArtworkState extends State<SongArtwork> {
     @override
     void didUpdateWidget(covariant SongArtwork oldWidget) {
         super.didUpdateWidget(oldWidget);
-        if (oldWidget.song.id != widget.song.id) loadArtwork();
+
+        if (oldWidget.song.id != widget.song.id) {
+            loadArtwork();
+        }
     }
 
     void loadArtwork() {
-        artwork = _cache.putIfAbsent(widget.song.id, () async {
-            try {
-                return await audioQuery.queryArtwork(
-                    id: widget.song.id,
-                    type: ArtworkType.audio,
-                );
-            } catch (error) {
-                debugPrint('Artwork error: $error');
-                return null;
-            }
-        });
+        artwork = ArtworkCache.get(widget.song.id);
     }
 
     @override
     Widget build(BuildContext context) {
+        final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+        final decodeSize = (widget.size * pixelRatio).ceil();
+
         return ClipRRect(
             borderRadius: BorderRadius.circular(widget.radius),
             child: SizedBox(
@@ -60,12 +56,27 @@ class _SongArtworkState extends State<SongArtwork> {
                 child: FutureBuilder<Uint8List?>(
                     future: artwork,
                     builder: (context, snapshot) {
-                        final image = snapshot.data;
-                        return Container(
-                            color: secondColor,
-                            child: image != null
-                                ? Image.memory(image, fit: BoxFit.cover)
-                                : Icon(Icons.music_note, color: primaryColor),
+                        final bytes = snapshot.data;
+
+                        if (bytes == null) {
+                            return Container(
+                                color: secondColor,
+                                alignment: Alignment.center,
+                                child: Icon(
+                                    Icons.music_note,
+                                    color: primaryColor,
+                                ),
+                            );
+                        }
+
+                        return Image.memory(
+                            bytes,
+                            width: widget.size,
+                            height: widget.size,
+                            cacheWidth: decodeSize,
+                            cacheHeight: decodeSize,
+                            fit: BoxFit.cover,
+                            gaplessPlayback: true,
                         );
                     },
                 ),

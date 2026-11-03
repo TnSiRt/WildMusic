@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:wild_music/screen/player.dart';
 import 'package:wild_music/storage/theme.dart';
+import 'package:wild_music/storage/artwork_storage.dart';
 
 class BannerPlayer extends StatefulWidget {
     const BannerPlayer({
@@ -89,10 +90,7 @@ class BannerPlayerState extends State<BannerPlayer> {
         }
 
         try {
-            final result = await audioQuery.queryArtwork(
-                id: song.id,
-                type: ArtworkType.audio,
-            );
+            final result = await ArtworkCache.get(song.id);
 
             if (!mounted || artworkSongId != song.id) return;
 

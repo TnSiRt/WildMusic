@@ -11,7 +11,7 @@ class PlayListCard extends StatelessWidget {
         required this.songs,
         required this.onOpen,
         required this.onPlay,
-        required this.onGlobalLoadList
+        required this.onGlobalLoadList,
     });
 
     final MusicPlaylist playlist;
@@ -27,6 +27,132 @@ class PlayListCard extends StatelessWidget {
                 Brightness.dark
             ? Colors.white
             : Colors.black;
+
+    Widget buildArtworkTile(
+        SongModel? song,
+        double size,
+        int index,
+    ) {
+        if (song == null) {
+            return ColoredBox(
+                color: Color.alphaBlend(
+                    accent.withValues(alpha: 0.14),
+                    primaryColor,
+                ),
+                child: Center(
+                    child: Icon(
+                        Icons.music_note_rounded,
+                        color: accent.withValues(alpha: 0.6),
+                        size: 27,
+                    ),
+                ),
+            );
+        }
+
+        return SongArtwork(
+            key: ValueKey(song.id),
+            song: song,
+            size: size,
+            radius: 0,
+        );
+    }
+
+    Widget buildArtworkGrid(List<SongModel> selected) {
+        return LayoutBuilder(
+            builder: (context, constraints) {
+                const gap = 3.0;
+
+                final tileWidth =
+                    (constraints.maxWidth - gap) / 2;
+                final tileHeight =
+                    (constraints.maxHeight - gap) / 2;
+
+                // SongArtwork имеет квадратную форму.
+                final tileSize = tileWidth < tileHeight
+                    ? tileWidth
+                    : tileHeight;
+
+                SongModel? songAt(int index) {
+                    return index < selected.length
+                        ? selected[index]
+                        : null;
+                }
+
+                return RepaintBoundary(
+                    child: ClipRRect(
+                        borderRadius: BorderRadius.circular(19),
+                        child: Column(
+                            children: [
+                                Row(
+                                    children: [
+                                        Expanded(
+                                            child: SizedBox(
+                                                height: tileHeight,
+                                                child: FittedBox(
+                                                    fit: BoxFit.cover,
+                                                    child: buildArtworkTile(
+                                                        songAt(0),
+                                                        tileSize,
+                                                        0,
+                                                    ),
+                                                ),
+                                            ),
+                                        ),
+                                        const SizedBox(width: gap),
+                                        Expanded(
+                                            child: SizedBox(
+                                                height: tileHeight,
+                                                child: FittedBox(
+                                                    fit: BoxFit.cover,
+                                                    child: buildArtworkTile(
+                                                        songAt(1),
+                                                        tileSize,
+                                                        1,
+                                                    ),
+                                                ),
+                                            ),
+                                        ),
+                                    ],
+                                ),
+                                const SizedBox(height: gap),
+                                Row(
+                                    children: [
+                                        Expanded(
+                                            child: SizedBox(
+                                                height: tileHeight,
+                                                child: FittedBox(
+                                                    fit: BoxFit.cover,
+                                                    child: buildArtworkTile(
+                                                        songAt(2),
+                                                        tileSize,
+                                                        2,
+                                                    ),
+                                                ),
+                                            ),
+                                        ),
+                                        const SizedBox(width: gap),
+                                        Expanded(
+                                            child: SizedBox(
+                                                height: tileHeight,
+                                                child: FittedBox(
+                                                    fit: BoxFit.cover,
+                                                    child: buildArtworkTile(
+                                                        songAt(3),
+                                                        tileSize,
+                                                        3,
+                                                    ),
+                                                ),
+                                            ),
+                                        ),
+                                    ],
+                                ),
+                            ],
+                        ),
+                    ),
+                );
+            },
+        );
+    }
 
     @override
     Widget build(BuildContext context) {
@@ -63,66 +189,16 @@ class PlayListCard extends StatelessWidget {
                         child: Stack(
                             fit: StackFit.expand,
                             children: [
-                                // ====== ARTWORK GRID ======
-                                ClipRRect(
-                                    borderRadius: BorderRadius.circular(19),
-                                    child: GridView.builder(
-                                        physics:
-                                            const NeverScrollableScrollPhysics(),
-                                        padding: EdgeInsets.zero,
-                                        gridDelegate:
-                                            const SliverGridDelegateWithFixedCrossAxisCount(
-                                                crossAxisCount: 2,
-                                                mainAxisSpacing: 2,
-                                                crossAxisSpacing: 3,
-                                            ),
-                                        itemCount: 4,
-                                        itemBuilder: (context, index) {
-                                            if (index >= selected.length) {
-                                                return Container(
-                                                    color: Color.alphaBlend(
-                                                        accent.withValues(
-                                                            alpha: 0.14,
-                                                        ),
-                                                        primaryColor,
-                                                    ),
-                                                    child: Icon(
-                                                        Icons.music_note_rounded,
-                                                        color: accent.withValues(
-                                                            alpha: 0.6,
-                                                        ),
-                                                        size: 27,
-                                                    ),
-                                                );
-                                            }
+                                // ===== ARTWORK GRID =====
+                                buildArtworkGrid(selected),
 
-                                            return LayoutBuilder(
-                                                builder: (
-                                                    context,
-                                                    constraints,
-                                                ) {
-                                                    return SongArtwork(
-                                                        key: ValueKey(
-                                                            selected[index].id,
-                                                        ),
-                                                        song: selected[index],
-                                                        size:
-                                                            constraints.maxWidth,
-                                                        radius: 0,
-                                                    );
-                                                },
-                                            );
-                                        },
-                                    ),
-                                ),
-
-                                // ====== BOTTOM GRADIENT ======
-                                Positioned(
+                                // ===== BOTTOM GRADIENT =====
+                                const Positioned(
                                     left: 0,
                                     right: 0,
                                     bottom: 0,
                                     height: 90,
-                                    child: const DecoratedBox(
+                                    child: DecoratedBox(
                                         decoration: BoxDecoration(
                                             gradient: LinearGradient(
                                                 begin: Alignment.topCenter,
@@ -137,7 +213,7 @@ class PlayListCard extends StatelessWidget {
                                     ),
                                 ),
 
-                                // ====== TRACK COUNT ======
+                                // ===== TRACK COUNT =====
                                 Positioned(
                                     left: 10,
                                     top: 10,
@@ -179,7 +255,7 @@ class PlayListCard extends StatelessWidget {
                                     ),
                                 ),
 
-                                // ====== PLAYLIST NAME ======
+                                // ===== PLAYLIST NAME =====
                                 Positioned(
                                     left: 12,
                                     right: 55,
@@ -202,7 +278,8 @@ class PlayListCard extends StatelessWidget {
                                                     letterSpacing: -0.2,
                                                     shadows: [
                                                         Shadow(
-                                                            color: Colors.black54,
+                                                            color:
+                                                                Colors.black54,
                                                             blurRadius: 7,
                                                         ),
                                                     ],
@@ -228,7 +305,7 @@ class PlayListCard extends StatelessWidget {
                                     ),
                                 ),
 
-                                // ====== PLAY BUTTON ======
+                                // ===== PLAY BUTTON =====
                                 Positioned(
                                     right: 9,
                                     bottom: 10,

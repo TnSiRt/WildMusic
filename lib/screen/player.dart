@@ -5,6 +5,7 @@ import 'package:device_audio_query/device_audio_query.dart';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:wild_music/storage/theme.dart';
+import 'package:wild_music/storage/artwork_storage.dart';
 
 class PlayerScreen extends StatefulWidget {
     const PlayerScreen({
@@ -89,28 +90,32 @@ class PlayerScreenState extends State<PlayerScreen> {
     // ==================== ARTWORK ====================
 
     Future<void> loadArtwork(SongModel song) async {
-        artworkSongId = song.id;
+        final songId = song.id;
 
-        if (mounted) {
-            setState(() {
-                artwork = null;
-            });
-        }
+        if (artworkSongId == songId) return;
+        artworkSongId = songId;
 
-        try {
-            final result = await audioQuery.queryArtwork(
-                id: song.id,
-                type: ArtworkType.audio,
+        // Старую обложку НЕ сбрасываем.
+        final bytes = await ArtworkCache.get(songId);
+
+        if (!mounted || artworkSongId != songId) return;
+
+        if (bytes != null) {
+            await precacheImage(
+                ResizeImage(
+                    MemoryImage(bytes),
+                    width: 1024,
+                    height: 1024,
+                ),
+                context,
             );
-
-            if (!mounted || artworkSongId != song.id) return;
-
-            setState(() {
-                artwork = result;
-            });
-        } catch (error) {
-            debugPrint('Ошибка загрузки обложки: $error');
         }
+
+        if (!mounted || artworkSongId != songId) return;
+
+        setState(() {
+            artwork = bytes;
+        });
     }
 
     // ==================== CONTROLS ====================
@@ -401,32 +406,19 @@ class PlayerScreenState extends State<PlayerScreen> {
             height: size,
             decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(30),
-                boxShadow: [
-                    BoxShadow(
-                        color: accent.withValues(alpha: 0.14),
-                        blurRadius: 46,
-                        spreadRadius: 1,
-                        offset: const Offset(0, 18),
-                    ),
-                    BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.20),
-                        blurRadius: 26,
-                        offset: const Offset(0, 12),
-                    ),
-                ],
             ),
             child: ClipRRect(
-                borderRadius: BorderRadius.circular(30),
-                child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    child: bytes != null
-                        ? Image.memory(
-                            bytes,
-                            key: ValueKey(song.id),
+                    borderRadius: BorderRadius.circular(28),
+                    child: artwork != null
+                        ? Image(
+                            image: ResizeImage(
+                                MemoryImage(artwork!),
+                                width: 1024,
+                                height: 1024,
+                            ),
                             width: size,
                             height: size,
                             fit: BoxFit.cover,
-                            gaplessPlayback: false,
                         )
                         : Container(
                             key: ValueKey('empty-${song.id}'),
@@ -471,8 +463,7 @@ class PlayerScreenState extends State<PlayerScreen> {
                             ),
                         ),
                 ),
-            ),
-        );
+            );
     }
 
     // ==================== SONG INFORMATION ====================
@@ -641,157 +632,141 @@ class PlayerScreenState extends State<PlayerScreen> {
 
                 return Scaffold(
                     backgroundColor: background,
-                    body: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0.0, end: 1.0),
-                    duration: const Duration(milliseconds: 550),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, value, child) {
-                        return Opacity(
-                            opacity: value,
-                            child: Transform.translate(
-                                offset: Offset(0, 18 * (1 - value)),
-                                child: child,
-                            ),
-                        );
-                    },
-                    child:SafeArea(
+                    body: SafeArea(
                         child: Column(
-                                children: [
-                                    buildHeader(context),
+                            children: [
+                                buildHeader(context),
 
-                                    Expanded(
-                                        child: LayoutBuilder(
-                                            builder: (context, constraints) {
-                                                final artworkSize = math.min(
-                                                    constraints.maxWidth - 56,
-                                                    math.min(
-                                                        constraints.maxHeight *
-                                                            0.43,
-                                                        380.0,
+                                Expanded(
+                                    child: LayoutBuilder(
+                                        builder: (context, constraints) {
+                                            final artworkSize = math.min(
+                                                constraints.maxWidth - 56,
+                                                math.min(
+                                                    constraints.maxHeight *
+                                                        0.43,
+                                                    380.0,
+                                                ),
+                                            ).clamp(160.0, 380.0);
+
+                                            return SingleChildScrollView(
+                                                physics:
+                                                    const BouncingScrollPhysics(),
+                                                child: ConstrainedBox(
+                                                    constraints: BoxConstraints(
+                                                        minHeight: constraints
+                                                            .maxHeight,
                                                     ),
-                                                ).clamp(160.0, 380.0);
+                                                    child: Padding(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .fromLTRB(
+                                                                    24,
+                                                                    20,
+                                                                    24,
+                                                                    30,
+                                                                ),
+                                                        child: Column(
+                                                            mainAxisAlignment:
+                                                                MainAxisAlignment
+                                                                    .spaceEvenly,
+                                                            children: [
+                                                                const SizedBox(
+                                                                    height: 10,
+                                                                ),
 
-                                                return SingleChildScrollView(
-                                                    physics:
-                                                        const BouncingScrollPhysics(),
-                                                    child: ConstrainedBox(
-                                                        constraints: BoxConstraints(
-                                                            minHeight: constraints
-                                                                .maxHeight,
-                                                        ),
-                                                        child: Padding(
-                                                            padding:
-                                                                const EdgeInsets
-                                                                    .fromLTRB(
-                                                                        24,
-                                                                        20,
-                                                                        24,
-                                                                        30,
+                                                                Center(
+                                                                    child:RepaintBoundary(
+                                                                        child:buildArtwork(artworkSize,song)
                                                                     ),
-                                                            child: Column(
-                                                                mainAxisAlignment:
-                                                                    MainAxisAlignment
-                                                                        .spaceEvenly,
-                                                                children: [
-                                                                    const SizedBox(
-                                                                        height: 10,
-                                                                    ),
+                                                                ),
 
-                                                                    Center(
-                                                                        child:
-                                                                            buildArtwork(
-                                                                                artworkSize,
-                                                                                song,
+                                                                const SizedBox(
+                                                                    height: 34,
+                                                                ),
+
+                                                                buildSongInformation(
+                                                                    song,
+                                                                ),
+
+                                                                const SizedBox(
+                                                                    height: 34,
+                                                                ),
+
+                                                                buildProgress(
+                                                                    song,
+                                                                ),
+
+                                                                const SizedBox(
+                                                                    height: 20,
+                                                                ),
+
+                                                                buildControls(),
+
+                                                                const SizedBox(
+                                                                    height: 28,
+                                                                ),
+
+                                                                Container(
+                                                                    padding:
+                                                                        const EdgeInsets
+                                                                            .symmetric(
+                                                                                horizontal:
+                                                                                    14,
+                                                                                vertical:
+                                                                                    10,
                                                                             ),
-                                                                    ),
-
-                                                                    const SizedBox(
-                                                                        height: 34,
-                                                                    ),
-
-                                                                    buildSongInformation(
-                                                                        song,
-                                                                    ),
-
-                                                                    const SizedBox(
-                                                                        height: 34,
-                                                                    ),
-
-                                                                    buildProgress(
-                                                                        song,
-                                                                    ),
-
-                                                                    const SizedBox(
-                                                                        height: 20,
-                                                                    ),
-
-                                                                    buildControls(),
-
-                                                                    const SizedBox(
-                                                                        height: 28,
-                                                                    ),
-
-                                                                    Container(
-                                                                        padding:
-                                                                            const EdgeInsets
-                                                                                .symmetric(
-                                                                                    horizontal:
-                                                                                        14,
-                                                                                    vertical:
-                                                                                        10,
+                                                                    decoration:
+                                                                        BoxDecoration(
+                                                                            color:
+                                                                                surface,
+                                                                            borderRadius:
+                                                                                BorderRadius.circular(
+                                                                                    30,
                                                                                 ),
-                                                                        decoration:
-                                                                            BoxDecoration(
+                                                                        ),
+                                                                    child: Row(
+                                                                        mainAxisSize:
+                                                                            MainAxisSize.min,
+                                                                        children: [
+                                                                            Icon(
+                                                                                Icons
+                                                                                    .headphones_rounded,
                                                                                 color:
-                                                                                    surface,
-                                                                                borderRadius:
-                                                                                    BorderRadius.circular(
-                                                                                        30,
+                                                                                    accent,
+                                                                                size:
+                                                                                    17,
+                                                                            ),
+                                                                            const SizedBox(
+                                                                                width:
+                                                                                    8,
+                                                                            ),
+                                                                            Text(
+                                                                                'Твоя музыка. Твои правила.',
+                                                                                style:
+                                                                                    TextStyle(
+                                                                                        color:
+                                                                                            muted,
+                                                                                        fontSize:
+                                                                                            11,
+                                                                                        fontWeight:
+                                                                                            FontWeight.w500,
                                                                                     ),
                                                                             ),
-                                                                        child: Row(
-                                                                            mainAxisSize:
-                                                                                MainAxisSize.min,
-                                                                            children: [
-                                                                                Icon(
-                                                                                    Icons
-                                                                                        .headphones_rounded,
-                                                                                    color:
-                                                                                        accent,
-                                                                                    size:
-                                                                                        17,
-                                                                                ),
-                                                                                const SizedBox(
-                                                                                    width:
-                                                                                        8,
-                                                                                ),
-                                                                                Text(
-                                                                                    'Твоя музыка. Твои правила.',
-                                                                                    style:
-                                                                                        TextStyle(
-                                                                                            color:
-                                                                                                muted,
-                                                                                            fontSize:
-                                                                                                11,
-                                                                                            fontWeight:
-                                                                                                FontWeight.w500,
-                                                                                        ),
-                                                                                ),
-                                                                            ],
-                                                                        ),
+                                                                        ],
                                                                     ),
-                                                                ],
-                                                            ),
+                                                                ),
+                                                            ],
                                                         ),
                                                     ),
-                                                );
-                                            },
-                                        ),
+                                                ),
+                                            );
+                                        },
                                     ),
-                                ],
-                            ),
+                                ),
+                            ],
                         ),
-                    )
+                    ),
                 );
             },
         );
