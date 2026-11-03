@@ -513,7 +513,6 @@ class HomeScreenState extends State<HomeScreen> {
 
     Widget sectionHeader({
         required String title,
-        required String subtitle,
         required IconData icon,
         Widget? action,
     }) {
@@ -546,14 +545,6 @@ class HomeScreenState extends State<HomeScreen> {
                                     fontSize: 20,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: -0.5,
-                                ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                                subtitle,
-                                style: TextStyle(
-                                    color: muted,
-                                    fontSize: 12,
                                 ),
                             ),
                         ],
@@ -648,14 +639,6 @@ class HomeScreenState extends State<HomeScreen> {
                                         letterSpacing: 1.3,
                                     ),
                                 ),
-                                const SizedBox(height: 3),
-                                Text(
-                                    '${songs.length} треков в библиотеке',
-                                    style: TextStyle(
-                                        color: muted,
-                                        fontSize: 12,
-                                    ),
-                                ),
                             ],
                         ),
                     ),
@@ -690,9 +673,6 @@ class HomeScreenState extends State<HomeScreen> {
                     ),
                     child: sectionHeader(
                         title: 'Плейлисты',
-                        subtitle: playlists.isEmpty
-                            ? 'Собери свою первую коллекцию'
-                            : '${playlists.length} коллекций',
                         icon: Icons.queue_music_rounded,
                         action: actionButton(
                             icon: Icons.add_rounded,
@@ -866,9 +846,6 @@ class HomeScreenState extends State<HomeScreen> {
                 children: [
                     sectionHeader(
                         title: 'Вся музыка',
-                        subtitle: searchQuery.isEmpty
-                            ? '${songs.length} треков'
-                            : 'Найдено: ${filteredSongs.length}',
                         icon: Icons.library_music_rounded,
                         action: Row(
                             mainAxisSize: MainAxisSize.min,
