@@ -180,11 +180,8 @@ class PlayListCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                     child: Container(
                         decoration: BoxDecoration(
+                            color: const Color(0xFF242424),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                                color: accent.withValues(alpha: 0.28),
-                                width: 1.2,
-                            ),
                         ),
                         child: Stack(
                             fit: StackFit.expand,
@@ -192,40 +189,17 @@ class PlayListCard extends StatelessWidget {
                                 // ===== ARTWORK GRID =====
                                 buildArtworkGrid(selected),
 
-                                // ===== BOTTOM GRADIENT =====
-                                const Positioned(
-                                    left: 0,
-                                    right: 0,
-                                    bottom: 0,
-                                    height: 90,
-                                    child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                            gradient: LinearGradient(
-                                                begin: Alignment.topCenter,
-                                                end: Alignment.bottomCenter,
-                                                colors: [
-                                                    Colors.transparent,
-                                                    Color(0xCC000000),
-                                                    Color(0xF5000000),
-                                                ],
-                                            ),
-                                        ),
-                                    ),
-                                ),
-
                                 // ===== TRACK COUNT =====
                                 Positioned(
                                     left: 10,
-                                    top: 10,
+                                    bottom: 10,
                                     child: Container(
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 9,
                                             vertical: 5,
                                         ),
                                         decoration: BoxDecoration(
-                                            color: Colors.black.withValues(
-                                                alpha: 0.55,
-                                            ),
+                                            color: Colors.black,
                                             borderRadius:
                                                 BorderRadius.circular(20),
                                             border: Border.all(
@@ -255,55 +229,6 @@ class PlayListCard extends StatelessWidget {
                                     ),
                                 ),
 
-                                // ===== PLAYLIST NAME =====
-                                Positioned(
-                                    left: 12,
-                                    right: 55,
-                                    bottom: 13,
-                                    child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                            Text(
-                                                playlist.name,
-                                                maxLines: 1,
-                                                overflow:
-                                                    TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 14,
-                                                    fontWeight:
-                                                        FontWeight.w800,
-                                                    letterSpacing: -0.2,
-                                                    shadows: [
-                                                        Shadow(
-                                                            color:
-                                                                Colors.black54,
-                                                            blurRadius: 7,
-                                                        ),
-                                                    ],
-                                                ),
-                                            ),
-                                            const SizedBox(height: 3),
-                                            Text(
-                                                trackCount == 1
-                                                    ? '1 трек'
-                                                    : '$trackCount треков',
-                                                maxLines: 1,
-                                                overflow:
-                                                    TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                    color: Colors.white
-                                                        .withValues(
-                                                            alpha: 0.72,
-                                                        ),
-                                                    fontSize: 10,
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
 
                                 // ===== PLAY BUTTON =====
                                 Positioned(
@@ -315,7 +240,6 @@ class PlayListCard extends StatelessWidget {
                                             : Colors.white24,
                                         borderRadius:
                                             BorderRadius.circular(14),
-                                        elevation: trackCount > 0 ? 4 : 0,
                                         child: InkWell(
                                             borderRadius:
                                                 BorderRadius.circular(14),
