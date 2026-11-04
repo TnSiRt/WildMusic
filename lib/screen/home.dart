@@ -14,6 +14,8 @@ import 'package:wild_music/widget/playlist_snippet.dart';
 import 'package:wild_music/screen/settings.dart';
 import 'package:wild_music/storage/theme.dart';
 import 'package:wild_music/widget/song_artwork.dart';
+import 'package:flutter/services.dart';
+import 'package:wild_music/storage/media_service.dart';
 
 class HomeScreen extends StatefulWidget {
     const HomeScreen({
@@ -42,6 +44,7 @@ class HomeScreenState extends State<HomeScreen> {
     bool isLoading = true;
     bool hasStarted = false;
     bool searchVisible = false;
+    bool deletingSong = false;
 
     String searchQuery = '';
     int? currentIndex;
@@ -123,6 +126,88 @@ class HomeScreenState extends State<HomeScreen> {
 
     // ==================== STORAGE ====================
 
+    Future<void> deleteSong(SongModel song) async {
+        if (deletingSong) return;
+
+        final confirmed = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+                title: const Text('Удалить трек?'),
+                content: Text(
+                    '«${song.title}» будет навсегда удалён с устройства.',
+                ),
+                actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Отмена'),
+                    ),
+                    TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text(
+                            'Удалить',
+                            style: TextStyle(color: Colors.redAccent),
+                        ),
+                    ),
+                ],
+            ),
+        );
+
+        if (confirmed != true || !mounted) return;
+
+        deletingSong = true;
+
+        try {
+            final deleted = await MediaService.deleteSong(song.id);
+
+            if (!mounted || !deleted) return;
+
+            // Убираем удалённый файл из очереди just_audio.
+            for (var i = activeQueue.length - 1; i >= 0; i--) {
+                if (activeQueue[i].id == song.id) {
+                    await widget.player.removeAudioSourceAt(i);
+                    activeQueue.removeAt(i);
+                }
+            }
+
+            // Убираем из сохранённых плейлистов.
+            for (final playlist in playlists) {
+                playlist.songIds.removeWhere((id) => id == song.id);
+            }
+
+            await savePlaylists();
+
+            if (!mounted) return;
+
+            setState(() {
+                songs.removeWhere((item) => item.id == song.id);
+                currentIndex = widget.player.currentIndex;
+                hasStarted = activeQueue.isNotEmpty;
+            });
+
+            ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                    content: Text('Трек удалён с устройства'),
+                ),
+            );
+        } on PlatformException catch (error) {
+            if (!mounted) return;
+
+            ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                    content: Text('Ошибка удаления: ${error.message}'),
+                ),
+            );
+        } catch (error) {
+            if (!mounted) return;
+
+            ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Ошибка: $error')),
+            );
+        } finally {
+            deletingSong = false;
+        }
+    }
+
     Future<void> preloadArtwork(SongModel song) async {
         final bytes = await ArtworkCache.get(song.id);
 
@@ -190,6 +275,85 @@ class HomeScreenState extends State<HomeScreen> {
     }
 
     // ==================== PLAYLISTS ====================
+
+    Future<void> addSongToPlaylist(SongModel song) async {
+        if (playlists.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                    content: Text('Сначала создай плейлист'),
+                ),
+            );
+            return;
+        }
+
+        final selected = await showModalBottomSheet<MusicPlaylist>(
+            context: context,
+            backgroundColor: primaryColor,
+            builder: (context) {
+                return SafeArea(
+                    child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                            Padding(
+                                padding: const EdgeInsets.all(20),
+                                child: Text(
+                                    'Добавить в плейлист',
+                                    style: TextStyle(
+                                        color: secondColor,
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                    ),
+                                ),
+                            ),
+                            ...playlists.map((playlist) {
+                                return ListTile(
+                                    leading: Icon(
+                                        Icons.queue_music_rounded,
+                                        color: secondColor,
+                                    ),
+                                    title: Text(
+                                        playlist.name,
+                                        style: TextStyle(
+                                            color: secondColor,
+                                        ),
+                                    ),
+                                    onTap: () {
+                                        Navigator.pop(context, playlist);
+                                    },
+                                );
+                            }),
+                        ],
+                    ),
+                );
+            },
+        );
+
+        if (!mounted || selected == null) return;
+
+        if (selected.songIds.contains(song.id)) {
+            ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                    content: Text('Трек уже есть в плейлисте'),
+                ),
+            );
+            return;
+        }
+
+        selected.songIds.add(song.id);
+        await savePlaylists();
+
+        if (!mounted) return;
+
+        setState(() {});
+
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+                content: Text(
+                    'Добавлено в «${selected.name}»',
+                ),
+            ),
+        );
+    }
 
     Future<void> createPlaylist() async {
         final controller = TextEditingController();
@@ -341,7 +505,12 @@ class HomeScreenState extends State<HomeScreen> {
         }
 
         try {
+            var status_edit_media = await MediaService.canManageMedia();
             var status = await audioQuery.checkPermission();
+
+            if (status_edit_media == false) {
+                await MediaService.requestManageMedia();
+            }
 
             if (status != PermissionStatus.granted) {
                 status = await audioQuery.requestPermission();
@@ -386,6 +555,15 @@ class HomeScreenState extends State<HomeScreen> {
             }
 
             debugPrint('Найдено треков: ${valid.length}');
+            for (final song in songs) {
+                debugPrint(
+                    '[METADATA] '
+                    'title="${song.title}" '
+                    'artist="${song.artist}" '
+                    'album="${song.album}" '
+                    'path="${song.data}"',
+                );
+            }
         } catch (error) {
             debugPrint('Ошибка загрузки музыки: $error');
 
@@ -982,13 +1160,65 @@ class HomeScreenState extends State<HomeScreen> {
                                 ),
 
                                 const SizedBox(width: 8),
-                                IconButton(
-                                    onPressed: () {},
-                                    icon:Icon(
-                                        Icons.more_vert,
-                                        color:secondColor
-                                    )
-                                ) 
+                            
+                                PopupMenuButton<String>(
+                                    tooltip: 'Действия с треком',
+                                    icon: Icon(
+                                        Icons.more_vert_rounded,
+                                        color: secondColor,
+                                    ),
+                                    color: surface,
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    onSelected: (value) {
+                                        switch (value) {
+                                            case 'playlist':
+                                                addSongToPlaylist(song);
+                                                break;
+
+                                            case 'delete':
+                                                deleteSong(song);
+                                                break;
+                                        }
+                                    },
+                                    itemBuilder: (context) => [
+                                        PopupMenuItem(
+                                            value: 'playlist',
+                                            child: Row(
+                                                children: [
+                                                    Icon(
+                                                        Icons.playlist_add_rounded,
+                                                        color: foreground,
+                                                    ),
+                                                    const SizedBox(width: 12),
+                                                    Text(
+                                                        'Добавить в плейлист',
+                                                        style: TextStyle(color: foreground),
+                                                    ),
+                                                ],
+                                            ),
+                                        ),
+                                        const PopupMenuItem(
+                                            value: 'delete',
+                                            child: Row(
+                                                children: [
+                                                    Icon(
+                                                        Icons.delete_outline_rounded,
+                                                        color: Colors.redAccent,
+                                                    ),
+                                                    SizedBox(width: 12),
+                                                    Text(
+                                                        'Удалить с устройства',
+                                                        style: TextStyle(
+                                                            color: Colors.redAccent,
+                                                        ),
+                                                    ),
+                                                ],
+                                            ),
+                                        ),
+                                    ],
+                                )
                             ],
                         ),
                     ),
