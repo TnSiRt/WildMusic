@@ -12,10 +12,12 @@ class BannerPlayer extends StatefulWidget {
         super.key,
         required this.player,
         required this.songs,
+        required this.onQueueChanged
     });
 
     final AudioPlayer player;
     final List<SongModel> songs;
+    final VoidCallback onQueueChanged;
 
     @override
     State<BannerPlayer> createState() => BannerPlayerState();
@@ -259,6 +261,7 @@ class BannerPlayerState extends State<BannerPlayer> {
                     return PlayerScreen(
                         player: widget.player,
                         songs: widget.songs,
+                        onQueueChanged: widget.onQueueChanged,
                     );
                 },
 

@@ -982,35 +982,13 @@ class HomeScreenState extends State<HomeScreen> {
                                 ),
 
                                 const SizedBox(width: 8),
-
-                                if (isCurrent && playing)
-                                    Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                            color: accent.withValues(
-                                                alpha: 0.13,
-                                            ),
-                                            borderRadius:
-                                                BorderRadius.circular(10),
-                                        ),
-                                        child: Icon(
-                                            Icons.equalizer_rounded,
-                                            color: accent,
-                                            size: 22,
-                                        ),
+                                IconButton(
+                                    onPressed: () {},
+                                    icon:Icon(
+                                        Icons.more_vert,
+                                        color:secondColor
                                     )
-                                else
-                                    Icon(
-                                        isCurrent
-                                            ? Icons.pause_circle_outline
-                                            : Icons.play_circle_outline,
-                                        color: isCurrent
-                                            ? accent
-                                            : muted,
-                                        size: 27,
-                                    ),
-
-                                const SizedBox(width: 4),
+                                ) 
                             ],
                         ),
                     ),
@@ -1177,10 +1155,22 @@ class HomeScreenState extends State<HomeScreen> {
                                         ),
                                     );
                                 },
-                                child: BannerPlayer(
-                                    player: widget.player,
-                                    songs: activeQueue,
-                                ),
+                                child:
+                                Padding(
+                                padding:EdgeInsetsGeometry.symmetric(horizontal: 10),
+                                    child:BannerPlayer(
+                                        player: widget.player,
+                                        songs: activeQueue,
+                                        onQueueChanged: () {
+                                            if (!mounted) return;
+
+                                            setState(() {
+                                                currentIndex = widget.player.currentIndex;
+                                                hasStarted = activeQueue.isNotEmpty;
+                                            });
+                                        },
+                                    )
+                                )
                             ),
                     ],
                 ),

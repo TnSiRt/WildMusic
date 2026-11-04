@@ -6,16 +6,19 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:wild_music/storage/theme.dart';
 import 'package:wild_music/storage/artwork_storage.dart';
+import 'package:wild_music/screen/queue.dart';
 
 class PlayerScreen extends StatefulWidget {
     const PlayerScreen({
         super.key,
         required this.player,
         required this.songs,
+        required this.onQueueChanged
     });
 
     final AudioPlayer player;
     final List<SongModel> songs;
+    final VoidCallback onQueueChanged;
 
     @override
     State<PlayerScreen> createState() => PlayerScreenState();
@@ -508,6 +511,7 @@ class PlayerScreenState extends State<PlayerScreen> {
         return Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 20, 8),
             child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                     IconButton(
                         tooltip: 'Свернуть плеер',
@@ -519,39 +523,27 @@ class PlayerScreenState extends State<PlayerScreen> {
                         ),
                     ),
 
-                    Expanded(
-                        child: Column(
-                            children: [
-                                Text(
-                                    'СЕЙЧАС ИГРАЕТ',
-                                    style: TextStyle(
-                                        color: muted,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 2.2,
-                                    ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                    'WILD MUSIC',
-                                    style: TextStyle(
-                                        color: foreground,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 1,
-                                    ),
-                                ),
-                            ],
-                        ),
-                    ),
-
                     SizedBox(
                         width: 48,
-                        child: Icon(
-                            Icons.graphic_eq_rounded,
-                            color: accent,
-                            size: 25,
-                        ),
+                        child: IconButton(
+                            tooltip: 'Очередь воспроизведения',
+                            onPressed: () {
+                                Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                        builder: (context) => QueueScreen(
+                                            player: widget.player,
+                                            songs: widget.songs,
+                                            onQueueChanged: widget.onQueueChanged,
+                                        ),
+                                    ),
+                                );
+                            },
+                            icon: Icon(
+                                Icons.graphic_eq_rounded,
+                                color: accent,
+                                size: 25,
+                            ),
+                        )
                     ),
                 ],
             ),
@@ -707,55 +699,6 @@ class PlayerScreenState extends State<PlayerScreen> {
                                                                     height: 28,
                                                                 ),
 
-                                                                Container(
-                                                                    padding:
-                                                                        const EdgeInsets
-                                                                            .symmetric(
-                                                                                horizontal:
-                                                                                    14,
-                                                                                vertical:
-                                                                                    10,
-                                                                            ),
-                                                                    decoration:
-                                                                        BoxDecoration(
-                                                                            color:
-                                                                                surface,
-                                                                            borderRadius:
-                                                                                BorderRadius.circular(
-                                                                                    30,
-                                                                                ),
-                                                                        ),
-                                                                    child: Row(
-                                                                        mainAxisSize:
-                                                                            MainAxisSize.min,
-                                                                        children: [
-                                                                            Icon(
-                                                                                Icons
-                                                                                    .headphones_rounded,
-                                                                                color:
-                                                                                    accent,
-                                                                                size:
-                                                                                    17,
-                                                                            ),
-                                                                            const SizedBox(
-                                                                                width:
-                                                                                    8,
-                                                                            ),
-                                                                            Text(
-                                                                                'Твоя музыка. Твои правила.',
-                                                                                style:
-                                                                                    TextStyle(
-                                                                                        color:
-                                                                                            muted,
-                                                                                        fontSize:
-                                                                                            11,
-                                                                                        fontWeight:
-                                                                                            FontWeight.w500,
-                                                                                    ),
-                                                                            ),
-                                                                        ],
-                                                                    ),
-                                                                ),
                                                             ],
                                                         ),
                                                     ),
