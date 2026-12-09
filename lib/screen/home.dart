@@ -539,8 +539,6 @@ class HomeScreenState extends State<HomeScreen> {
 
             setState(() => songs = valid);
 
-            // При повторном сканировании не сбрасываем
-            // уже запущенную очередь воспроизведения.
             if (!hasStarted) {
                 activeQueue = valid;
 

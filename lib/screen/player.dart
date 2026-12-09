@@ -539,7 +539,7 @@ class PlayerScreenState extends State<PlayerScreen> {
                                 );
                             },
                             icon: Icon(
-                                Icons.graphic_eq_rounded,
+                                Icons.queue_music,
                                 color: accent,
                                 size: 25,
                             ),
