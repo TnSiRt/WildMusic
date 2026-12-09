@@ -57,7 +57,7 @@ wild_music/
 ## 🚀 Getting Started
 
 ```bash
-git clone https://github.com
+git clone https://github.com/TnSiRt/Wild-Music.git
 cd Wild-Music
 flutter pub get
 flutter run
